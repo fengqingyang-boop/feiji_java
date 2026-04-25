@@ -5,12 +5,12 @@ public class EnemyPlane {
     private double y;
     private int width;
     private int height;
-    private double speed;
+    private double baseSpeed;
     private int hp;
     private int maxHp;
     private int scoreValue;
-    private double vx;
-    private double vy;
+    private double baseVx;
+    private double baseVy;
     private int pattern;
     
     public EnemyPlane(double x, double y, int width, int height, double speed, int hp, int scoreValue) {
@@ -18,38 +18,41 @@ public class EnemyPlane {
         this.y = y;
         this.width = width;
         this.height = height;
-        this.speed = speed;
+        this.baseSpeed = speed;
         this.hp = hp;
         this.maxHp = hp;
         this.scoreValue = scoreValue;
-        this.vy = speed;
-        this.vx = 0;
+        this.baseVy = speed;
+        this.baseVx = 0;
         this.pattern = (int)(Math.random() * 3);
         
         switch (pattern) {
             case 0:
-                vx = (Math.random() > 0.5 ? 1 : -1) * (speed * 0.3);
+                baseVx = (Math.random() > 0.5 ? 1 : -1) * (speed * 0.3);
                 break;
             case 1:
-                vx = 0;
+                baseVx = 0;
                 break;
             case 2:
-                vx = (Math.random() > 0.5 ? 1 : -1) * (speed * 0.5);
+                baseVx = (Math.random() > 0.5 ? 1 : -1) * (speed * 0.5);
                 break;
         }
     }
     
-    public void update() {
+    public void update(double speedMultiplier) {
+        double vy = baseVy * speedMultiplier;
+        double vx = baseVx * speedMultiplier;
+        
         y += vy;
         
         if (pattern == 0) {
             x += vx;
             if (x < width / 2 || x > GameFrame.WIDTH - width / 2) {
-                vx = -vx;
+                baseVx = -baseVx;
             }
         } else if (pattern == 2) {
             double angle = System.currentTimeMillis() / 500.0;
-            x += Math.sin(angle) * speed * 0.8;
+            x += Math.sin(angle) * baseSpeed * 0.8 * speedMultiplier;
         }
         
         x = Math.max(width / 2, Math.min(GameFrame.WIDTH - width / 2, x));

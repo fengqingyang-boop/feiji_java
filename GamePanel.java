@@ -14,6 +14,8 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
         GAME_OVER
     }
     
+    private static final double BOOST_MULTIPLIER = 1.8;
+    
     private GameState currentState;
     private Timer gameTimer;
     private Random random;
@@ -91,23 +93,27 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
     }
     
     private void updateVerticalGame() {
+        double speedMultiplier = spacePressed ? BOOST_MULTIPLIER : 1.0;
+        
         player.update(mousePosition, spacePressed, rightClickPressed);
         
         enemySpawnTimer++;
-        int spawnRate = Math.max(40, 120 - difficulty * 10);
+        int baseSpawnRate = Math.max(40, 120 - difficulty * 10);
+        int spawnRate = (int)(baseSpawnRate / speedMultiplier);
         if (enemySpawnTimer >= spawnRate) {
             spawnEnemy();
             enemySpawnTimer = 0;
         }
         
         enemyShootTimer++;
-        if (enemyShootTimer >= 60) {
+        int shootRate = (int)(60 / speedMultiplier);
+        if (enemyShootTimer >= shootRate) {
             for (EnemyPlane enemy : enemies) {
-                if (random.nextDouble() < 0.3) {
+                if (random.nextDouble() < 0.3 * speedMultiplier) {
                     enemyBullets.add(new Bullet(
                         enemy.getX() + enemy.getWidth() / 2 - 3,
                         enemy.getY() + enemy.getHeight(),
-                        0, 4 + difficulty * 0.5
+                        0, (4 + difficulty * 0.5)
                     ));
                 }
             }
@@ -115,7 +121,7 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
         }
         
         for (EnemyPlane enemy : enemies) {
-            enemy.update();
+            enemy.update(speedMultiplier);
         }
         
         for (int i = playerBullets.size() - 1; i >= 0; i--) {
@@ -129,7 +135,7 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
         
         for (int i = enemyBullets.size() - 1; i >= 0; i--) {
             Bullet bullet = enemyBullets.get(i);
-            bullet.update();
+            bullet.update(speedMultiplier);
             if (bullet.getY() < -10 || bullet.getY() > GameFrame.HEIGHT ||
                 bullet.getX() < -10 || bullet.getX() > GameFrame.WIDTH) {
                 enemyBullets.remove(i);
@@ -337,10 +343,13 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
     }
     
     private void drawBackground(Graphics2D g2d) {
+        double speedMultiplier = spacePressed ? BOOST_MULTIPLIER : 1.0;
+        int scrollSpeed = (int)(20 / speedMultiplier);
+        
         g2d.setColor(Color.WHITE);
         for (int i = 0; i < 50; i++) {
             int x = (i * 37) % GameFrame.WIDTH;
-            int y = ((int)(System.currentTimeMillis() / 20) + i * 53) % GameFrame.HEIGHT;
+            int y = ((int)(System.currentTimeMillis() / scrollSpeed) + i * 53) % GameFrame.HEIGHT;
             int size = (i % 3) + 1;
             g2d.fillOval(x, y, size, size);
         }
@@ -363,17 +372,17 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
         
         g2d.setColor(Color.WHITE);
         g2d.setFont(new Font("Arial", Font.BOLD, 20));
-        g2d.drawString("分数: " + score, 20, 30);
-        g2d.drawString("生命: " + player.getLives(), 20, 60);
-        g2d.drawString("难度: " + difficulty, 20, 90);
+        g2d.drawString("Score: " + score, 20, 30);
+        g2d.drawString("Lives: " + player.getLives(), 20, 60);
+        g2d.drawString("Level: " + difficulty, 20, 90);
         
         if (spacePressed) {
             g2d.setColor(Color.GREEN);
-            g2d.drawString("加速中", GameFrame.WIDTH - 100, 30);
+            g2d.drawString("BOOST", GameFrame.WIDTH - 100, 30);
         }
         if (rightClickPressed) {
             g2d.setColor(Color.CYAN);
-            g2d.drawString("缩小中", GameFrame.WIDTH - 100, 60);
+            g2d.drawString("SHRUNK", GameFrame.WIDTH - 100, 60);
         }
     }
     
@@ -420,8 +429,8 @@ public class GamePanel extends JPanel implements ActionListener, MouseListener, 
         g2d.setColor(Color.WHITE);
         g2d.setFont(new Font("Arial", Font.BOLD, 30));
         int timeLeft = (horizontalTimeLeft + 59) / 60;
-        g2d.drawString("坚持时间: " + timeLeft + "秒", GameFrame.WIDTH / 2 - 100, 50);
-        g2d.drawString("W/S 控制上下", GameFrame.WIDTH / 2 - 100, 100);
+        g2d.drawString("Time left: " + timeLeft + " sec", GameFrame.WIDTH / 2 - 100, 50);
+        g2d.drawString("W/S to move", GameFrame.WIDTH / 2 - 100, 100);
     }
     
     @Override
